@@ -17,7 +17,7 @@
 <script type="module">
   import init from './ytm_web.js';
   // Wasm shipped base64 in parts (repo push is text-only); decode to bytes.
-  const parts = ['wasm.part.aa','wasm.part.ab','wasm.part.ac','wasm.part.ad','wasm.part.ae'];
+  const parts = ['wasm.part.aa','wasm.part.ab','wasm.part.ac','wasm.part.ad','wasm.part.ae','wasm.part.af','wasm.part.ag','wasm.part.ah','wasm.part.ai','wasm.part.aj','wasm.part.ak'];
   const b64 = (await Promise.all(parts.map(async p => {
     const r = await fetch(p); return r.ok ? r.text() : '';
   }))).join('');
