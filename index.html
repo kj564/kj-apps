@@ -167,11 +167,78 @@ function toast(msg) {
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function fmt(sec) { sec = Math.max(0, Math.floor(sec || 0)); return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0"); }
 function thumb(id) { return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; }
-function authHeaders() {
+// OAuth device flow (TV client publik ala ytmusicapi). Token hanya di
+// localStorage browser ini; request Innertube lewat resolver dengan
+// Authorization Bearer, tidak ada yang disimpan di server.
+const OAUTH = {
+  clientId: "861556708454-d6dlm3lh05idd8npek18k6be8ba3oc68.apps.googleusercontent.com",
+  clientSecret: "SboVhoG9s0rNafixCSGGKXAT",
+  scope: "https://www.googleapis.com/auth/youtube",
+};
+async function oauthForm(url, fields) {
+  const r = await fetch(url, { method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields) });
+  const d = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, d };
+}
+async function ensureAccessToken() {
+  const o = auth?.oauth;
+  if (!o) return null;
+  if (o.access && o.exp > Date.now() + 60000) return o.access;
+  if (!o.refresh) return null;
+  const { ok, d } = await oauthForm("https://oauth2.googleapis.com/token", {
+    client_id: OAUTH.clientId, client_secret: OAUTH.clientSecret,
+    refresh_token: o.refresh, grant_type: "refresh_token" });
+  if (!ok || !d.access_token) return null;
+  auth.oauth = { access: d.access_token, refresh: o.refresh,
+    exp: Date.now() + (d.expires_in || 3600) * 1000 };
+  store.set("auth", auth);
+  return auth.oauth.access;
+}
+async function authHeaders() {
   const h = {};
   if (auth?.cookie) h["X-YTM-Cookie"] = auth.cookie;
-  if (auth?.token) h["Authorization"] = "Bearer " + auth.token;
+  const tok = await ensureAccessToken().catch(() => null);
+  if (tok) h["Authorization"] = "Bearer " + tok;
   return h;
+}
+let devicePoll = null;
+async function startDeviceLogin(host) {
+  host.innerHTML = '<div class="spin"></div>';
+  const { ok, d } = await oauthForm("https://oauth2.googleapis.com/device/code", {
+    client_id: OAUTH.clientId, scope: OAUTH.scope });
+  if (!ok || !d.device_code) { host.innerHTML = '<div class="empty">Gagal meminta kode. Coba lagi.</div>'; return; }
+  host.innerHTML = `
+    <p>Buka <a href="https://www.google.com/device" target="_blank" rel="noopener"><b>google.com/device</b></a>,
+    masuk dengan akun Google-mu, lalu masukkan kode ini:</p>
+    <div style="font-size:34px;font-weight:800;letter-spacing:3px;text-align:center;padding:14px 0">${esc(d.user_code)}</div>
+    <p style="text-align:center;opacity:.7">Menunggu persetujuan… kode berlaku ${Math.round((d.expires_in||1800)/60)} menit.</p>
+    <button class="ghost" id="devCancel">Batal</button>`;
+  const deadline = Date.now() + (d.expires_in || 1800) * 1000;
+  let wait = (d.interval || 5) * 1000;
+  const cancel = () => { clearTimeout(devicePoll); devicePoll = null; renderLibrary(); };
+  $("#devCancel").onclick = cancel;
+  const poll = async () => {
+    if (Date.now() > deadline) { toast("Kode kedaluwarsa, coba lagi"); renderLibrary(); return; }
+    const r = await oauthForm("https://oauth2.googleapis.com/token", {
+      client_id: OAUTH.clientId, client_secret: OAUTH.clientSecret,
+      device_code: d.device_code,
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code" }).catch(() => null);
+    if (r?.ok && r.d.access_token) {
+      auth = { oauth: { access: r.d.access_token, refresh: r.d.refresh_token || "",
+        exp: Date.now() + (r.d.expires_in || 3600) * 1000 } };
+      store.set("auth", auth);
+      toast("Berhasil masuk. Memuat library…");
+      renderLibrary(); return;
+    }
+    if (r?.d?.error === "slow_down") wait += 5000;
+    else if (r?.d?.error && r.d.error !== "authorization_pending") {
+      toast("Login gagal: " + r.d.error); renderLibrary(); return;
+    }
+    devicePoll = setTimeout(poll, wait);
+  };
+  devicePoll = setTimeout(poll, wait);
 }
 
 // ── Data ─────────────────────────────────────────────────────────────
@@ -208,7 +275,7 @@ function extractSongs(node, out = []) {
 async function innertube(ep, payload) {
   const r = await fetch(`${RESOLVER}/ytm/innertube/?ep=${encodeURIComponent(ep)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(20000),
   });
@@ -232,7 +299,7 @@ async function playAt(index) {
   toast("Memuat…");
   try {
     const r = await fetch(`${RESOLVER}/ytm/player/?videoId=${song.id}`, {
-      headers: authHeaders(), signal: AbortSignal.timeout(25000),
+      headers: await authHeaders(), signal: AbortSignal.timeout(25000),
     });
     const d = await r.json();
     const best = (d.audio || []).sort((a,b) => b.bitrate - a.bitrate)[0] || (d.muxed || [])[0];
@@ -404,15 +471,23 @@ async function renderLibrary() {
       <p>Library akunmu dimuat lewat resolver. Token hanya tersimpan di browser ini.</p>
       <button class="ghost" id="logoutBtn">Keluar</button></div>` : `
     <div class="card"><b>Masuk ke akun YouTube</b>
-      <p>Tempel header Cookie dari music.youtube.com (DevTools → Network → request youtubei → Cookie).
-      Cookie hanya disimpan di browser ini dan diteruskan per request, tidak disimpan di server.</p>
-      <textarea id="cookieIn" placeholder="SAPISID=…; __Secure-3PAPISID=…; …"></textarea>
-      <button class="primary" id="loginBtn">Masuk</button></div>`;
+      <div id="devHost">
+        <p>Login langsung ke API YouTube Music: tekan tombol, buka google.com/device,
+        masukkan kode yang tampil. Token hanya tersimpan di browser ini.</p>
+        <button class="primary" id="devLoginBtn">Masuk dengan Google</button>
+      </div>
+      <details style="margin-top:14px"><summary style="opacity:.7">Cara lain: tempel cookie</summary>
+        <p>Tempel header Cookie dari music.youtube.com (DevTools → Network → request youtubei → Cookie).</p>
+        <textarea id="cookieIn" placeholder="SAPISID=…; __Secure-3PAPISID=…; …"></textarea>
+        <button class="ghost" id="loginBtn">Masuk pakai cookie</button>
+      </details></div>`;
   view.innerHTML = loginCard +
     `<h2>Disukai di perangkat ini</h2><div id="likedRows">${
       liked.length ? liked.map(s => rowHtml(s)).join("") : '<div class="empty">Belum ada. Ketuk ♡ saat lagu diputar.</div>'}</div>
      <div id="acctLib"></div>`;
   bindRows($("#likedRows"), liked);
+  const devBtn = $("#devLoginBtn");
+  if (devBtn) devBtn.onclick = () => startDeviceLogin($("#devHost")).catch(e => toast("Gagal: " + e.message));
   const loginBtn = $("#loginBtn");
   if (loginBtn) loginBtn.onclick = () => {
     const v = $("#cookieIn").value.trim();
@@ -432,7 +507,7 @@ async function renderLibrary() {
       if (tab !== "library") return;
       host.innerHTML = `<h2>Dari akunmu</h2>` + (songs.length ?
         songs.map(s => rowHtml(s)).join("") :
-        '<div class="empty">Library akun kosong atau cookie kedaluwarsa.</div>');
+        '<div class="empty">Library akun kosong atau sesi kedaluwarsa. Keluar lalu masuk lagi.</div>');
       bindRows(host, songs);
     } catch (e) {
       host.innerHTML = `<div class="empty">Gagal memuat library akun: ${esc(e.message)}</div>`;
