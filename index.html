@@ -298,13 +298,10 @@ async function playAt(index) {
   updatePlayerUI(song);
   toast("Memuat…");
   try {
-    const r = await fetch(`${RESOLVER}/ytm/player/?videoId=${song.id}`, {
-      headers: await authHeaders(), signal: AbortSignal.timeout(25000),
-    });
-    const d = await r.json();
-    const best = (d.audio || []).sort((a,b) => b.bitrate - a.bitrate)[0] || (d.muxed || [])[0];
-    if (!best) throw new Error(d.reason || d.status || "tidak ada stream");
-    audio.src = best.url;
+    // Stream lewat proxy resolver: URL googlevideo terikat IP resolver
+    // (403 di HP) dan format opus tidak diputar Safari iOS; proxy
+    // menyajikan AAC/mp4a itag 140 dengan Range.
+    audio.src = `${RESOLVER}/ytm/stream/?videoId=${encodeURIComponent(song.id)}`;
     await audio.play();
     history = [song, ...history.filter(s => s.id !== song.id)].slice(0, 60);
     store.set("history", history);
@@ -315,7 +312,8 @@ async function playAt(index) {
       });
     }
   } catch (e) {
-    toast("Gagal memutar: " + e.message);
+    const code = audio.error ? " (kode audio " + audio.error.code + ")" : "";
+    toast("Gagal memutar: " + (e.message || e.name || "stream tidak bisa dimuat") + code);
   }
   renderQueue();
 }
