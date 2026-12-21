@@ -1,0 +1,37 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_intounderlyingbytesource_free: (a: number, b: number) => void;
+export const __wbg_intounderlyingsink_free: (a: number, b: number) => void;
+export const __wbg_intounderlyingsource_free: (a: number, b: number) => void;
+export const intounderlyingbytesource_autoAllocateChunkSize: (a: number) => number;
+export const intounderlyingbytesource_cancel: (a: number) => void;
+export const intounderlyingbytesource_pull: (a: number, b: any) => any;
+export const intounderlyingbytesource_start: (a: number, b: any) => void;
+export const intounderlyingbytesource_type: (a: number) => number;
+export const intounderlyingsink_abort: (a: number, b: any) => any;
+export const intounderlyingsink_close: (a: number) => any;
+export const intounderlyingsink_write: (a: number, b: any) => any;
+export const intounderlyingsource_cancel: (a: number) => void;
+export const intounderlyingsource_pull: (a: number, b: any) => any;
+export const start: () => void;
+export const __wasm_bindgen_func_elem_28101: (a: number, b: number, c: number, d: any) => void;
+export const __wasm_bindgen_func_elem_28101_17: (a: number, b: number, c: number, d: any) => void;
+export const __wasm_bindgen_func_elem_28101_18: (a: number, b: number, c: number, d: any) => void;
+export const __wasm_bindgen_func_elem_55659: (a: number, b: number, c: number, d: any) => void;
+export const __wasm_bindgen_func_elem_55661: (a: number, b: number, c: any, d: any) => void;
+export const __wasm_bindgen_func_elem_25621: (a: number, b: number, c: any) => void;
+export const __wasm_bindgen_func_elem_26700: (a: number, b: number, c: number) => void;
+export const __wasm_bindgen_func_elem_26701: (a: number, b: number, c: any) => void;
+export const __wasm_bindgen_func_elem_26701_15: (a: number, b: number, c: any) => void;
+export const __wasm_bindgen_func_elem_25366: (a: number, b: number) => void;
+export const __wbindgen_export: (a: number, b: number) => number;
+export const __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_export3: (a: number, b: number, c: number) => void;
+export const __wbindgen_export4: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_export5: (a: number) => void;
+export const __wbindgen_export6: (a: number, b: number) => void;
+export const __wbindgen_add_to_stack_pointer: (a: number) => number;
+export const __wbindgen_export7: (a: number) => void;
+export const __wbindgen_start: () => void;
