@@ -1,0 +1,5 @@
+wasm.part.* linguist-generated=true
+ytm_web.js linguist-generated=true
+ytm_web.d.ts linguist-generated=true
+ytm_web_bg.wasm.d.ts linguist-generated=true
+sw.js linguist-generated=true
