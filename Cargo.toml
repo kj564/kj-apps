@@ -1,0 +1,79 @@
+[package]
+name = "ytm-web"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "Web (WASM) port of ytm-rs/Aeri core modules"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
+egui_extras = { version = "0.37.0", default-features = false, features = ["image"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "wgpu", "default_fonts", "persistence"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-bidi = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlCanvasElement", "HtmlAudioElement", "HtmlMediaElement", "Storage", "Request", "RequestInit", "Response", "Headers", "console", "MediaError", "Performance", "Element", "Node", "HtmlElement"] }
+console_error_panic_hook = "0.1"
+anyhow = "1"
+base64 = "0.22"
+log = "0.4"
+skrifa = "0.44"
+unicode-normalization = "0.1"
+roxmltree = "0.21"
+url = "2"
+lofty = "0.25"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+reqwest = { version = "0.12", default-features = false, features = ["gzip", "json", "stream"] }
+
+# Upstream ytm-rs dependencies that compile for wasm32 (pure Rust / web backends).
+bytes = "1"
+crossbeam-channel = "0.5"
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
+tokio = { version = "1.53", features = ["rt", "macros", "sync", "time", "io-util"] }
+rodio = { version = "0.23", default-features = false, features = ["playback", "symphonia-aac", "symphonia-alac", "symphonia-flac", "symphonia-isomp4", "symphonia-mp3", "symphonia-pcm", "symphonia-wav"] }
+symphonia = { version = "0.5.5", default-features = false, features = ["mkv", "ogg", "aac"] }
+mpeg2ts-reader = "0.18"
+rubato = "5.1"
+realfft = "3.5"
+crc32fast = "1.5"
+rusty-opus = "1.0"
+rusty_mp3 = "1.2"
+ogg = "0.9"
+mp4ameta = "0.13"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+zip = { version = "9.8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+tar = { version = "0.4", default-features = false }
+sha1 = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+md-5 = "0.10"
+unicode-segmentation = "1.13"
+fluent-templates = "0.15.1"
+sys-locale = "0.3.2"
+directories = "6.0"
+localzone = "0.3.1"
+either = "1"
+uuid = { version = "1", features = ["v4", "js"] }
+getrandom = { version = "0.3", features = ["wasm_js"] }
+num-bigint = "0.4"
+hkdf = "0.12"
+chacha20poly1305 = "0.10"
+plist = "1.10"
+raw-window-handle = "0.6"
+memmap2 = "0.9"
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "wgsl", "webgpu", "webgl"] }
+
+getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
